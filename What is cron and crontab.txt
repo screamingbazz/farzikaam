@@ -1,0 +1,91 @@
+What is cron and crontab?
+cron → Linux service that runs scheduled tasks automatically at regular intervals.
+crontab → command to manage cron jobs for a user.
+Use case: backups, log rotation, monitoring scripts, automated maintenance.
+Difference from at: at runs once, cron runs repeatedly.
+⚠️ Prerequisites
+cron service must be installed and running:
+sudo dnf install cronie -y       # install cron package
+sudo systemctl start crond       # start cron service
+sudo systemctl enable crond      # enable at boot
+sudo systemctl status crond      # check status
+crond is the daemon that runs cron jobs.
+🧩 Step 1: Crontab Syntax
+A crontab entry has 5 time fields + command:
+* * * * * command_to_run
+- - - - -
+| | | | |
+| | | | +---- Day of the week (0-7) 0 or 7 = Sunday
+| | | +------ Month (1-12)
+| | +-------- Day of the month (1-31)
+| +---------- Hour (0-23)
++------------ Minute (0-59)
+📝 Step 2: Basic Commands
+Command	What it does
+crontab -e	Edit your crontab file (add/edit jobs)
+crontab -l	List current user’s cron jobs
+crontab -r	Remove all cron jobs for current user
+crontab -u username -e	Edit crontab for another user (needs root)
+🧩 Step 3: Example – Run a Script Every Day at 2:30 AM
+Open crontab:
+crontab -e
+Add entry:
+30 2 * * * /home/user/backup.sh >> /home/user/backup.log 2>&1
+Explanation:
+30 → minute (30th minute)
+2 → hour (2 AM)
+* → every day of month
+* → every month
+* → every day of week
+/home/user/backup.sh → script
+>> /home/user/backup.log 2>&1 → append stdout/stderr to log
+🧩 Step 4: Advanced Scheduling Examples
+Cron	Meaning
+0 0 * * * /script.sh	Every day at midnight
+0 6 * * 1 /script.sh	Every Monday at 6 AM
+*/15 * * * * /script.sh	Every 15 minutes
+0 */2 * * * /script.sh	Every 2 hours
+0 0 1 * * /script.sh	1st day of every month at midnight
+🧩 Step 5: Special Strings (Alternative to 5-field syntax)
+String	Meaning
+@reboot	Run once at system boot
+@daily	Run once per day (midnight)
+@weekly	Run once per week (Sunday midnight)
+@monthly	Run once per month (1st day midnight)
+@hourly	Run once per hour
+Example:
+@daily /home/user/backup.sh >> /home/user/backup.log 2>&1
+📁 Step 6: Logging & Output
+Always use full paths for commands/scripts.
+Redirect output to log files:
+/home/user/script.sh >> /home/user/script.log 2>&1
+>> → append stdout
+2>&1 → redirect stderr to same log
+🔍 Step 7: Verify Cron Jobs
+crontab -l
+Lists all jobs for current user
+Root can check other users:
+sudo crontab -u username -l
+❌ Step 8: Remove Cron Jobs
+Remove all for current user:
+crontab -r
+Remove single job → edit crontab (crontab -e) and delete line
+🧠 Step 9: Production Tips
+Always test script manually before scheduling.
+Check /var/log/cron for job execution logs:
+sudo tail -f /var/log/cron
+Keep logs for debugging.
+Use absolute paths everywhere.
+Do not schedule scripts that require interactive input.
+✅ Step 10: Quick Production-Ready Workflow
+# Step 1: Start cron service
+sudo systemctl start crond
+sudo systemctl enable crond
+# Step 2: Edit crontab
+crontab -e
+# Step 3: Add job
+30 2 * * * /home/user/backup.sh >> /home/user/backup.log 2>&1
+# Step 4: Verify
+crontab -l
+# Step 5: Check logs after execution
+sudo tail -f /var/log/cron

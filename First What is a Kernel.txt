@@ -1,0 +1,76 @@
+🧠 First: What is a Kernel?
+The kernel is the core part of Linux. It:
+Talks to hardware (CPU, disk, memory)
+Manages processes
+Controls system resources
+👉 Updating/installing a new kernel = upgrading the “brain” of the OS.
+⚠️ VERY IMPORTANT (Production Safety)
+Before doing anything:
+1. Never remove old kernel
+If new kernel fails, you must boot into old one.
+2. Make sure you have:
+Root access (sudo or root login)
+Console access (in case system fails to boot)
+🔍 Step 1: Check Current Kernel
+uname -r
+What it means:
+uname → shows system info
+-r → prints kernel version
+📌 Example output:
+4.18.0-425.el8.x86_64
+🔍 Step 2: Check Installed Kernels
+rpm -q kernel
+Explanation:
+rpm → Red Hat Package Manager
+-q → query installed packages
+kernel → package name
+📌 Output:
+kernel-4.18.0-425.el8.x86_64
+kernel-4.18.0-372.el8.x86_64
+🌐 Step 3: Check Available Kernels
+dnf list kernel
+Explanation:
+dnf → package manager (newer than yum)
+list → show available packages
+kernel → filter
+🔄 Step 4: Install New Kernel (SAFE METHOD)
+sudo dnf install kernel -y
+Breakdown:
+sudo → run as admin
+dnf install → install package
+kernel → latest kernel from repo
+-y → auto “yes” (no manual confirmation)
+👉 This does NOT remove old kernel (safe).
+📁 Where Kernel Files Are Stored
+1. Kernel images:
+/boot/
+Check:
+ls /boot
+You’ll see:
+vmlinuz-<version> → actual kernel
+initramfs-<version>.img → boot image
+grub2/ → bootloader config
+🧭 Step 5: Check GRUB Boot Entries
+grep menuentry /boot/grub2/grub.cfg
+Explanation:
+grep → search text
+menuentry → boot options
+grub.cfg → GRUB config file
+🧭 Step 6: Set Default Kernel (Optional)
+grubby --set-default /boot/vmlinuz-<new-version>
+👉 Replace <new-version> with actual version.
+🔄 Step 7: Reboot System
+sudo reboot
+✅ Step 8: Verify New Kernel
+After reboot:
+uname -r
+🚑 Recovery (VERY IMPORTANT)
+If system fails:
+At boot screen:
+Select “Advanced options”
+Choose old kernel
+🧹 Optional: Remove Old Kernels (Be Careful)
+dnf remove kernel-<old-version>
+⚠️ Never remove ALL old kernels.
+🧪 BONUS: If You Need Specific Kernel Version
+dnf install kernel-4.18.0-xyz.el8.x86_64

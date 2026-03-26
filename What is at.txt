@@ -1,0 +1,82 @@
+What is at?
+at lets you schedule a command to run once at a future time.
+Unlike cron, it’s one-time, not repeated.
+Good for things like:
+System maintenance
+Backups
+Delayed script execution
+⚠️ Step 0: Prerequisites (Production Safety)
+You must have at installed:
+sudo dnf install at -y   # For RHEL 8+
+The atd service must be running:
+sudo systemctl status atd
+If not running, start it:
+sudo systemctl start atd
+sudo systemctl enable atd   # start on boot
+🧩 Step 1: Basic at Syntax
+at [TIME]
+[TIME] can be:
+now + 5 minutes → 5 min from now
+10:30 → today at 10:30
+tomorrow 14:00 → tomorrow at 2 PM
+15:00 Mar 28 → specific date/time
+After you run at [TIME], you type the command you want to execute, then press Ctrl+D to finish.
+📝 Step 2: Example – One-Time Job
+Suppose you want to run a script /home/user/backup.sh at 2:00 PM today:
+at 14:00
+You’ll enter the interactive prompt:
+at> /home/user/backup.sh
+at> <Ctrl+D>
+Output will be something like:
+job 1 at Fri Mar 26 14:00:00 2026
+✅ This means the job is scheduled.
+🧩 Step 3: Check Scheduled Jobs
+atq
+Shows all pending at jobs
+Example output:
+1   Fri Mar 26 14:00:00 2026 a user
+🧩 Step 4: Remove a Scheduled Job
+Suppose you want to remove job 1:
+atrm 1
+atrm → remove job
+Job number comes from atq
+🧩 Step 5: Advanced Time Examples
+Command	Meaning
+at now + 10 minutes	Run 10 min from now
+at 23:30 tomorrow	Run tomorrow at 11:30 PM
+at 09:00 Mar 28	Run at 9 AM on March 28
+at 5pm + 1 day	Run tomorrow 5 PM
+🧩 Step 6: Running Multiple Commands
+You can schedule multiple commands in one job:
+at 14:30
+at> echo "Starting backup" >> /home/user/log.txt
+at> /home/user/backup.sh
+at> echo "Backup done" >> /home/user/log.txt
+at> <Ctrl+D>
+📁 Step 7: Where at Stores Jobs
+Jobs are stored in /var/spool/at/ (you don’t edit manually)
+Permissions are controlled by at and atd service
+Users can only schedule jobs they own
+🧠 Step 8: Production Tips
+Always specify full paths in commands:
+/usr/bin/python3 /home/user/script.py
+Redirect output to log files so you can debug:
+/home/user/script.sh >> /home/user/script.log 2>&1
+Use atq to verify jobs, atrm to cancel if needed
+Don’t schedule jobs as root unless necessary
+✅ Step 9: Quick Workflow
+Check atd service:
+sudo systemctl status atd
+Schedule job:
+at 15:00
+at> /home/user/backup.sh
+at> <Ctrl+D>
+Verify:
+atq
+Remove if needed:
+atrm <job_number>
+🔹 Optional: Run Script Automatically with at from File
+You can schedule a script with multiple commands from a file:
+at 14:00 -f /home/user/myjob.sh
+-f → read commands from a file instead of typing interactively
+

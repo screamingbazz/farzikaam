@@ -1,0 +1,133 @@
+Apache HTTP/HTTPS Server is a web server software that runs on Linux, Windows, or other platforms. It’s used to serve websites and web applications over the internet or an internal network.
+🌐 What It Is
+Official name: Apache HTTP Server
+Software package name on RHEL: httpd
+It listens on:
+HTTP port 80 (unencrypted)
+HTTPS port 443 (encrypted with SSL/TLS)
+It’s open-source and widely used in production worldwide.
+⚡ Why It Is Used
+Serve Web Pages
+When someone visits your website, Apache delivers the HTML, CSS, JS, and images.
+Host Web Applications
+Can run apps written in PHP, Python (with WSGI), Perl, etc.
+HTTPS / SSL Support
+Encrypts communication between client and server using SSL/TLS.
+Virtual Hosting
+Host multiple websites on the same server (different domains).
+Security & Modules
+Supports authentication, access control, logging, and hundreds of modules.
+Step-by-step commands
+Explanation why we do each step
+Example configuration
+How to test it afterward
+We’ll focus on HTTP first (port 80) and I’ll briefly mention HTTPS too.
+Step 0: Example Scenario
+Server IP: 192.168.1.10
+Domain: example.local (for internal testing)
+Web content folder: /var/www/html
+PART 1: Install Apache (httpd)
+Command:
+yum install -y httpd
+Why:
+Installs Apache web server and required modules.
+Without installation, service cannot run.
+On RHEL 8/9, you can also use:
+dnf install -y httpd
+PART 2: Start and Enable Apache Service
+Commands:
+systemctl start httpd
+systemctl enable httpd
+systemctl status httpd
+Why:
+start → runs Apache now.
+enable → ensures Apache starts automatically after reboot.
+status → verify it’s running correctly.
+PART 3: Configure Firewall
+Commands:
+firewall-cmd --permanent --add-service=http
+firewall-cmd --reload
+Why:
+Apache listens on port 80 for HTTP requests.
+Firewall must allow traffic; otherwise, clients can’t access your web pages.
+PART 4: Add Web Content
+Default web folder: /var/www/html/
+Command:
+vi /var/www/html/index.html
+Example content:
+<html>
+<head>
+  <title>Welcome to Apache on RHEL</title>
+</head>
+<body>
+  <h1>Hello World! Apache HTTP Server is Working!</h1>
+</body>
+</html>
+Why:
+Apache serves files from /var/www/html.
+index.html is the default page shown when users visit the site.
+PART 5: Configure Apache Virtual Host (Optional, for domain)
+Command:
+vi /etc/httpd/conf.d/example.local.conf
+Example content:
+<VirtualHost *:80>
+    ServerAdmin admin@example.local
+    DocumentRoot /var/www/html
+    ServerName example.local
+    ErrorLog /var/log/httpd/example.local-error.log
+    CustomLog /var/log/httpd/example.local-access.log combined
+</VirtualHost>
+Why:
+Allows hosting multiple sites on same server using ServerName.
+DocumentRoot → folder where site files are stored.
+ErrorLog / CustomLog → keeps track of errors and access.
+PART 6: Test Apache Configuration
+Command:
+apachectl configtest
+Why:
+Checks syntax of configuration files.
+Prevents server from failing due to errors.
+Expected output:
+Syntax OK
+PART 7: Restart Apache to Apply Configs
+systemctl restart httpd
+Why:
+Applies any changes made to configuration files or virtual hosts.
+PART 8: Test Access from Browser / Client
+Open browser on any system in the same network.
+Type: http://192.168.1.10
+OR if using domain: http://example.local
+You should see:
+Hello World! Apache HTTP Server is Working!
+Why:
+Confirms server is reachable and serving web pages.
+PART 9: Optional – Enable HTTPS (SSL)
+Step 9.1: Install mod_ssl
+yum install -y mod_ssl
+Why:
+Provides SSL/TLS module to encrypt HTTP traffic → HTTPS
+Step 9.2: Generate Self-Signed Certificate (for testing)
+openssl req -new -x509 -days 365 -nodes -out /etc/pki/tls/certs/apache-selfsigned.crt -keyout /etc/pki/tls/private/apache-selfsigned.key
+Why:
+Encrypts communication for secure access.
+For production, use a certificate from a trusted CA.
+Step 9.3: Configure SSL Virtual Host
+Edit /etc/httpd/conf.d/ssl.conf:
+<VirtualHost *:443>
+    ServerAdmin admin@example.local
+    DocumentRoot /var/www/html
+    ServerName example.local
+    SSLEngine on
+    SSLCertificateFile /etc/pki/tls/certs/apache-selfsigned.crt
+    SSLCertificateKeyFile /etc/pki/tls/private/apache-selfsigned.key
+    ErrorLog /var/log/httpd/example.local-ssl-error.log
+    CustomLog /var/log/httpd/example.local-ssl-access.log combined
+</VirtualHost>
+Why:
+Configures Apache to serve content over HTTPS port 443.
+Step 9.4: Allow HTTPS in Firewall
+firewall-cmd --permanent --add-service=https
+firewall-cmd --reload
+Step 9.5: Restart Apache
+systemctl restart httpd
+Test: https://192.168.1.10 → should show your website securely.

@@ -1,0 +1,94 @@
+1. What is a YUM/DNF Repository?
+A repository is a storage location for RPM packages and metadata that package managers like YUM or DNF use to install, update, or remove software.
+Normally, your system downloads packages from the internet (official RHEL repositories).
+A local repository is a repository stored on your local server or network.
+Why use a local repo in production?
+Faster installations (no internet dependency)
+Control over package versions (no accidental upgrades)
+Compliance & security (internal mirror of approved packages)
+Useful in air-gapped environments (no external access)
+⚙️ 2. Prerequisites
+You must have RHEL ISO or a directory with RPM packages.
+Ensure createrepo is installed (used to create repo metadata):
+sudo dnf install createrepo -y
+🧩 3. Step 1 – Prepare Directory for Local Repo
+Create a directory to hold RPMs:
+sudo mkdir -p /opt/localrepo
+Copy RPM packages (or mount RHEL ISO):
+# If using ISO
+sudo mount -o loop /path/to/RHEL8.iso /mnt
+sudo cp -r /mnt/BaseOS/* /opt/localrepo/
+/opt/localrepo/ → will be your local repository
+All RPMs must be inside this directory
+🧩 4. Step 2 – Create Repository Metadata
+sudo createrepo /opt/localrepo/
+Explanation:
+createrepo scans the directory and creates metadata files (repodata) that YUM/DNF uses to find packages.
+Production tip: run createrepo --update /opt/localrepo when new packages are added.
+🧩 5. Step 3 – Create Repo Configuration File
+Repo config files are stored in /etc/yum.repos.d/.
+Create a file, e.g., /etc/yum.repos.d/local.repo:
+sudo vi /etc/yum.repos.d/local.repo
+Add the following content:
+[localrepo]
+name=Local Repository
+baseurl=file:///opt/localrepo/
+enabled=1
+gpgcheck=0
+Explanation:
+Option	Meaning
+[localrepo]	Repository ID (used in commands)
+name	Friendly name for humans
+baseurl	Path to repo (file:// for local)
+enabled=1	Enable repository (0 = disable)
+gpgcheck=0	Skip GPG signature check (set 1 if you have keys)
+🧩 6. Step 4 – Test Local Repository
+sudo dnf clean all
+sudo dnf repolist
+You should see localrepo in the list.
+Now you can install packages from this repo:
+sudo dnf install httpd -y
+DNF will pull packages from your local repository.
+🧩 7. Step 5 – Update Repository After Adding Packages
+sudo cp new-package.rpm /opt/localrepo/
+sudo createrepo --update /opt/localrepo/
+--update avoids rebuilding all metadata from scratch
+Now the new package is available in the repo
+🧩 8. Optional: Enable Repo Only Temporarily
+sudo dnf install nginx --enablerepo=localrepo -y
+Useful if you have multiple repos and want to temporarily use localrepo
+
+
+🧠 1. How New Software Gets Added
+There are two main ways:
+Option 1 – Add RPMs manually
+Download the required RPM(s) from a trusted source (e.g., RHEL subscription portal, vendor website).
+Copy the RPM into your local repository directory:
+sudo cp /path/to/new-package.rpm /opt/localrepo/
+Update the repository metadata so DNF/YUM can see the new package:
+sudo createrepo --update /opt/localrepo/
+Now you can install it like any other package:
+sudo dnf install new-package -y
+✅ This ensures dependencies are resolved automatically if they exist in the repo.
+Option 2 – Mount ISO or Local Mirror (for multiple packages)
+If your company provides a RHEL ISO or an internal mirror, new software may already be included there.
+Mount the ISO or copy packages:
+sudo mount -o loop /path/to/RHEL8.iso /mnt
+sudo cp -r /mnt/BaseOS/* /opt/localrepo/
+sudo createrepo --update /opt/localrepo/
+Any new RPMs added this way are immediately available to all servers using the repo.
+Option 3 – Automatic Updates from Remote Repos (optional)
+If your local repo is synchronized with Red Hat CDN or other internal mirror:
+rsync -avz mirror.example.com:/repos/rhel8/BaseOS/ /opt/localrepo/
+sudo createrepo --update /opt/localrepo/
+This way, new updates and packages are automatically mirrored to your local repo for production installation.
+🧩 2. Production Workflow for New Software
+Verify the new RPM is compatible with your RHEL version.
+Copy RPM to repo directory (/opt/localrepo/).
+Run:
+sudo createrepo --update /opt/localrepo/
+sudo dnf clean all
+sudo dnf repolist
+Install the package safely:
+sudo dnf install new-package -y
+

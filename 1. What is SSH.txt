@@ -1,0 +1,304 @@
+1. What is SSH?
+SSH (Secure Shell) is a protocol used to securely access and manage remote Linux servers over a network.
+It encrypts all traffic, so username, password, and commands are secure.
+Replaces older protocols like telnet which are not secure.
+In production, SSH is used for:
+Remote server login and administration
+File transfer (scp/sftp)
+Running commands or scripts on multiple servers
+Tunneling traffic securely
+
+🧠 1. SSH Components
+Server-side: SSH server (sshd) – allows remote users to connect.
+Client-side: SSH client (ssh) – lets you connect to remote servers.
+
+⚙️ 2. On the Server (Remote Machine)
+Install SSH Server
+For RHEL/CentOS 8+:
+sudo dnf install openssh-server -y
+This installs the sshd service which listens for incoming connections (default port 22).
+
+Enable and Start SSH Service
+sudo systemctl enable sshd    # start on boot
+sudo systemctl start sshd     # start now
+Check Status
+sudo systemctl status sshd
+Output should show active (running).
+
+Open Firewall Port
+sudo firewall-cmd --permanent --add-service=ssh
+sudo firewall-cmd --reload
+Ensures SSH traffic on port 22 is allowed.
+
+Optional: Use a custom port for security:
+sudo vi /etc/ssh/sshd_config
+# Change Port 22 to, for example, Port 2222
+sudo systemctl restart sshd
+sudo firewall-cmd --permanent --add-port=2222/tcp
+sudo firewall-cmd --reload
+
+Optional Security Hardening (Production)
+# Disable root login via password
+sudo vi /etc/ssh/sshd_config
+PermitRootLogin no
+PasswordAuthentication no
+sudo systemctl restart sshd
+
+⚙️ 3. On the Client (Local Machine)
+Install SSH Client
+Linux/macOS: usually comes pre-installed (ssh command).
+RHEL/CentOS:
+sudo dnf install openssh-clients -y
+Windows: use PuTTY or Windows 10/11 built-in OpenSSH client.
+
+Optional: Generate SSH Key Pair (for password-less login)
+ssh-keygen -t rsa -b 4096 -C "your_email@example.com"
+Generates:
+Private key: ~/.ssh/id_rsa (keep secret)
+Public key: ~/.ssh/id_rsa.pub
+
+Copy Public Key to Server
+ssh-copy-id user@remote_server_ip
+Adds your public key to /home/user/.ssh/authorized_keys on the server.
+
+Connect Using SSH
+ssh user@remote_server_ip
+If key-based auth is used, no password is required.
+
+# Disable root login
+sudo vi /etc/ssh/sshd_config
+# Change:
+PermitRootLogin no
+sudo systemctl restart sshd
+
+# Disable password authentication (use keys only)
+sudo vi /etc/ssh/sshd_config
+PasswordAuthentication no
+sudo systemctl restart sshd
+# Generate key on client
+ssh-keygen -t rsa -b 4096 -C "admin@example.com"
+ssh-copy-id user@server_ip
+ssh user@server_ip
+
+# Allow only specific users
+sudo vi /etc/ssh/sshd_config
+AllowUsers admin user1 user2
+sudo systemctl restart sshd
+
+# Change default SSH port
+sudo vi /etc/ssh/sshd_config
+Port 2222
+sudo firewall-cmd --permanent --add-port=2222/tcp
+sudo firewall-cmd --reload
+sudo systemctl restart sshd
+# Connect with custom port
+ssh -p 2222 user@server_ip
+
+# Set idle timeout (auto-logout)
+sudo vi /etc/ssh/sshd_config
+ClientAliveInterval 300
+ClientAliveCountMax 0
+sudo systemctl restart sshd
+
+# Enable logging and monitoring
+sudo tail -f /var/log/secure
+sudo journalctl -u sshd -f
+sudo dnf install fail2ban -y
+sudo systemctl enable fail2ban
+sudo systemctl start fail2ban
+
+# Limit authentication methods
+sudo vi /etc/ssh/sshd_config
+PubkeyAuthentication yes
+PasswordAuthentication no
+ChallengeResponseAuthentication no
+sudo systemctl restart sshd
+
+# Machine B (Server) – Install and enable SSH
+rpm -qa | grep openssh-server
+sudo dnf install -y openssh-server
+sudo systemctl start sshd
+sudo systemctl enable sshd
+sudo systemctl status sshd
+
+# Machine A (Client) – Install SSH client
+ssh -V
+sudo dnf install -y openssh-clients
+
+# Machine A – Generate SSH key
+ssh-keygen -t rsa -b 4096 -C "machineA@example.com"
+# Press Enter to accept default path ~/.ssh/id_rsa
+# Optionally set a passphrase
+
+# Copy public key to Machine B – Option 1: ssh-copy-id
+ssh-copy-id userB@MachineB_IP
+
+# Copy public key to Machine B – Option 2: Manual
+cat ~/.ssh/id_rsa.pub
+# On Machine B
+mkdir -p ~/.ssh
+echo "PASTE_PUBLIC_KEY_HERE" >> ~/.ssh/authorized_keys
+chmod 700 ~/.ssh
+chmod 600 ~/.ssh/authorized_keys
+
+# Test SSH login
+ssh userB@MachineB_IP
+
+# Harden SSH on Machine B
+sudo vi /etc/ssh/sshd_config
+# Add/Modify lines:
+PasswordAuthentication no
+PermitRootLogin no
+AllowUsers userB admin
+Port 2222                # optional
+ClientAliveInterval 300
+ClientAliveCountMax 0
+sudo systemctl restart sshd
+# Connect if port changed
+ssh -p 2222 userB@MachineB_IP
+
+# Optional: SSH config on Machine A
+vi ~/.ssh/config
+# Add:
+Host prod-server
+    HostName MachineB_IP
+    User userB
+    Port 2222           # only if changed
+    IdentityFile ~/.ssh/id_rsa
+# Connect using alias
+ssh prod-server
+
+# Method 1 – TCP Wrappers (optional, may be ignored in modern RHEL)
+# /etc/hosts.allow – allow specific IPs or subnets
+sudo vi /etc/hosts.allow
+# Example content:
+sshd: 192.168.1.10
+sshd: 192.168.1.0/24
+
+# /etc/hosts.deny – deny all others
+sudo vi /etc/hosts.deny
+# Example content:
+sshd: ALL
+
+# Method 2 – Firewall rules (preferred in RHEL 8+ using firewalld)
+# Allow single IP
+sudo firewall-cmd --permanent --add-rich-rule='rule family="ipv4" source address="192.168.1.10" port protocol="tcp" port="22" accept'
+
+# Allow entire subnet
+sudo firewall-cmd --permanent --add-rich-rule='rule family="ipv4" source address="192.168.1.0/24" port protocol="tcp" port="22" accept'
+
+# Deny all other IPs
+sudo firewall-cmd --permanent --add-rich-rule='rule family="ipv4" port protocol="tcp" port="22" drop'
+
+# Reload firewall to apply rules
+sudo firewall-cmd --reload
+
+# Alternative – Firewalld zone for SSH-only access
+sudo firewall-cmd --permanent --new-zone=ssh-only
+sudo firewall-cmd --permanent --zone=ssh-only --add-service=ssh
+sudo firewall-cmd --permanent --zone=ssh-only --add-source=192.168.1.0/24
+sudo firewall-cmd --reload
+
+# Optional – Restrict specific users to IPs via SSH config
+sudo vi /etc/ssh/sshd_config
+# Example:
+AllowUsers admin@192.168.1.10 user1@192.168.1.0/24
+sudo systemctl restart sshd
+
+
+Why Restrict SSH by IP?
+Even with key-based authentication, limiting SSH access to only trusted IPs adds another layer of security:
+Prevents attackers from trying to connect from unknown IPs.
+Useful in production when only your office, VPN, or specific network should access servers.
+⚙️ 2. Methods to Restrict SSH Access
+There are two common methods:
+Using /etc/hosts.allow and /etc/hosts.deny (TCP Wrappers)
+Using Firewall rules (preferred in modern systems like RHEL 8+)
+2.1 Method 1: TCP Wrappers (hosts.allow / hosts.deny)
+File locations:
+/etc/hosts.allow
+/etc/hosts.deny
+Allow specific IPs:
+# /etc/hosts.allow
+sshd: 192.168.1.10
+sshd: 192.168.1.0/24   # allow entire subnet
+Deny all other IPs:
+# /etc/hosts.deny
+sshd: ALL
+Explanation:
+sshd → applies rule to SSH service
+IPs/subnets listed in hosts.allow are allowed first
+All others in hosts.deny are blocked
+Test: Try connecting from allowed and disallowed IPs.
+⚠️ Note: Some modern RHEL versions ignore TCP wrappers if sshd is not compiled with libwrap, so using firewall rules is more reliable.
+2.2 Method 2: Firewall Rules (Production Recommended)
+RHEL 8+ uses firewalld.
+2.2.1 Allow Only Specific IP(s) or Subnets
+# Allow single IP
+sudo firewall-cmd --permanent --add-rich-rule='rule family="ipv4" source address="192.168.1.10" port protocol="tcp" port="22" accept'
+# Allow entire subnet
+sudo firewall-cmd --permanent --add-rich-rule='rule family="ipv4" source address="192.168.1.0/24" port protocol="tcp" port="22" accept'
+# Deny all other IPs
+sudo firewall-cmd --permanent --add-rich-rule='rule family="ipv4" port protocol="tcp" port="22" drop'
+# Reload firewall
+sudo firewall-cmd --reload
+Explanation:
+--add-rich-rule → allows advanced rules
+source address → IP or subnet allowed
+port protocol="tcp" port="22" → restrict to SSH port
+accept → allow, drop → block
+2.2.2 Using Firewalld Zones (Alternative)
+Create a special zone for SSH:
+sudo firewall-cmd --permanent --new-zone=ssh-only
+sudo firewall-cmd --permanent --zone=ssh-only --add-service=ssh
+sudo firewall-cmd --permanent --zone=ssh-only --add-source=192.168.1.0/24
+sudo firewall-cmd --reload
+Only clients from 192.168.1.0/24 can reach SSH in this zone.
+⚙️ 3. Optional: Restrict by User + IP
+Edit /etc/ssh/sshd_config:
+# Allow specific users
+AllowUsers admin@192.168.1.10 user1@192.168.1.0/24
+Explanation:
+user@IP_or_subnet → user can only log in from listed IP/subnet
+Combine with firewall rules for double-layer security
+Restart SSH after changes:
+sudo systemctl restart sshd
+⚡ 4. Production Best Practices
+Always whitelist office/VPN IPs first
+
+
+1. Methods to Copy Files Over SSH
+scp (Secure Copy) – simple, secure, works over SSH.
+rsync (Remote Sync) – advanced, efficient, good for large or repeated transfers.
+Pre-requisite: SSH must be working between the two machines (key-based recommended in production).
+⚙️ 2. Using scp (Simple Secure Copy)
+Syntax:
+scp [options] source_file user@remote_host:/remote/path/
+Example 1 – Copy a file from local to remote:
+scp /home/user/file.txt userB@192.168.1.100:/home/userB/
+/home/user/file.txt → local file
+userB@192.168.1.100 → remote username and server IP
+/home/userB/ → destination path on remote
+Example 2 – Copy a file from remote to local:
+scp userB@192.168.1.100:/home/userB/file.txt /home/user/
+Example 3 – Copy a directory recursively:
+scp -r /home/user/mydir userB@192.168.1.100:/home/userB/
+Common Options:
+Option	Purpose
+-r	Copy directories recursively
+-P 2222	Specify custom SSH port
+-i ~/.ssh/id_rsa	Use a specific private key
+Example with custom port and key:
+scp -i ~/.ssh/id_rsa -P 2222 /home/user/file.txt userB@192.168.1.100:/home/userB/
+⚙️ 3. Using rsync (Efficient Sync)
+Syntax:
+rsync [options] source_file_or_dir user@remote_host:/remote/path/
+Example 1 – Copy local directory to remote:
+rsync -avz /home/user/mydir/ userB@192.168.1.100:/home/userB/mydir/
+-a → archive mode (preserve permissions, timestamps, symbolic links)
+-v → verbose (see progress)
+-z → compress data during transfer
+Example 2 – Copy from remote to local:
+rsync -avz userB@192.168.1.100:/home/userB/mydir/ /home/user/mydir/
+Example 3 – Use custom SSH port and key:
+rsync -avz -e "ssh -i ~/.ssh/id_rsa -p 2222" /home/user/mydir/ userB@192.168.1.100:/home/userB/mydir/

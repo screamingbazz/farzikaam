@@ -1,0 +1,52 @@
+1. What is systemctl?
+systemctl is the command-line tool to interact with systemd, the init system used by RHEL, CentOS, Fedora, Ubuntu 16+, and most modern Linux systems.
+It controls services (daemons), system states, sockets, timers, and more.
+Replaces old service and chkconfig commands.
+In production, it’s used to:
+Start/stop services (like web servers, databases)
+Enable/disable services at boot
+Check status of services
+Manage system states (reboot, shutdown)
+⚙️ 2. Basic Syntax
+systemctl [OPTIONS] COMMAND [SERVICE_NAME]
+COMMAND → what you want to do (start, stop, enable, status, etc.)
+SERVICE_NAME → the name of the service (e.g., httpd, nginx)
+OPTIONS → optional flags like --no-pager, --all
+🧩 3. Common systemctl Commands
+Command	Explanation	Example
+start	Start a service immediately	sudo systemctl start httpd
+stop	Stop a service immediately	sudo systemctl stop httpd
+restart	Stop and start again	sudo systemctl restart httpd
+reload	Reload configuration without stopping	sudo systemctl reload httpd
+status	Check service status	systemctl status httpd
+enable	Enable service at boot	sudo systemctl enable httpd
+disable	Disable service at boot	sudo systemctl disable httpd
+is-active	Check if service is running	systemctl is-active httpd → active/inactive
+is-enabled	Check if service starts at boot	systemctl is-enabled httpd → enabled/disabled
+list-units	List running services	systemctl list-units --type=service
+list-unit-files	List all services and boot status	systemctl list-unit-files --type=service
+🧩 4. Production Scenarios
+Scenario 1 – Start a Web Server
+sudo systemctl start httpd       # Start immediately
+sudo systemctl enable httpd      # Ensure it starts after reboot
+sudo systemctl status httpd      # Verify it is running
+Scenario 2 – Stop or Restart a Service
+sudo systemctl stop httpd        # Stop web server
+sudo systemctl restart httpd     # Restart web server (reload config automatically)
+Scenario 3 – Reload Configuration Without Restart
+sudo systemctl reload nginx      # Reload nginx configuration without downtime
+Useful in production to avoid downtime
+Scenario 4 – Check Service Status
+systemctl status httpd
+Output includes:
+Active status (running/stopped)
+PID of main process
+Memory usage
+Recent log entries
+Scenario 5 – Enable / Disable Service at Boot
+sudo systemctl enable mysqld      # Start MySQL automatically on boot
+sudo systemctl disable mysqld     # Prevent MySQL from starting on boot
+Scenario 6 – List Running Services
+systemctl list-units --type=service
+Shows all active services
+Use --all to include inactive ones

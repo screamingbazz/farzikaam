@@ -1,0 +1,93 @@
+What You’re Doing Here
+Instead of installing from repo (dnf install kernel), you:
+Download a .rpm file manually
+Install it using rpm command
+👉 Used when:
+No internet on server
+Company gives custom kernel
+Specific version required
+⚠️ Safety First (Production Rules)
+✔ Do NOT remove old kernel
+✔ Ensure /boot has space
+✔ Take backup / snapshot if possible
+📦 Step 1: Understand RPM Files
+Kernel usually comes as:
+kernel-<version>.rpm
+Sometimes multiple files:
+kernel-core
+kernel-modules
+kernel-devel
+👉 You usually need all related packages
+🌐 Step 2: Get the RPM File
+Option A: From company/internal source
+Copy using scp:
+scp kernel-*.rpm user@server:/tmp/
+Option B: Download from internet
+cd /tmp
+wget <kernel-rpm-url>
+👉 /tmp = temporary directory (safe for downloads)
+📁 Step 3: Check File Exists
+ls /tmp
+You should see:
+kernel-5.x.x.rpm
+🔍 Step 4: Inspect RPM (Very Important)
+rpm -qip kernel-*.rpm
+Explanation:
+-q → query
+-i → info
+-p → package file (not installed yet)
+👉 Shows:
+version
+architecture
+description
+🔗 Step 5: Check Dependencies
+rpm -qpR kernel-*.rpm
+Explanation:
+-R → required dependencies
+👉 If missing dependencies → installation fails
+⚙️ Step 6: Install Kernel (Manual)
+sudo rpm -ivh kernel-*.rpm
+🧠 Command Breakdown
+rpm → package tool
+-i → install
+-v → verbose (shows progress)
+-h → hash marks (##### progress bar)
+👉 VERY IMPORTANT:
+Use -i (install), NOT -U (upgrade)
+❗ Why NOT -U?
+-U replaces old kernel (dangerous)
+-i keeps old kernel (safe)
+📁 Step 7: What Happens Internally
+After install:
+Files go into:
+/boot/
+Check:
+ls /boot
+You’ll see:
+vmlinuz-<new-version>
+initramfs-<new-version>.img
+🧭 Step 8: Update GRUB (Usually Automatic)
+If needed:
+grub2-mkconfig -o /boot/grub2/grub.cfg
+🔄 Step 9: Reboot
+reboot
+✅ Step 10: Verify
+uname -r
+🚑 Troubleshooting
+❌ Error: Dependency Failed
+👉 Fix:
+dnf install -y <missing-package>
+❌ Error: Not enough space in /boot
+Check:
+df -h /boot
+👉 If full:
+Remove OLD unused kernels carefully
+❌ Kernel not showing in boot menu
+Run:
+grub2-mkconfig -o /boot/grub2/grub.cfg
+🔍 Step 11: Confirm Installed Kernels
+rpm -q kernel
+🧠 Real Production Tip
+Always install like this:
+rpm -ivh kernel-core*.rpm kernel-modules*.rpm kernel*.rpm
+👉 Order matters sometimes

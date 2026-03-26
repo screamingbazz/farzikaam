@@ -1,0 +1,101 @@
+Method 1: Installing from Local Files (offline / like using a USB)
+In RHEL, software can come as .rpm files (Red Hat Package Manager). Think of this like the Windows setup.exe you copied from a USB.
+1. Install from RPM file
+sudo rpm -ivh package-name.rpm
+Explanation:
+Option	Meaning
+-i	Install a package
+-v	Verbose (shows progress)
+-h	Shows hash marks # as progress bar
+Example:
+sudo rpm -ivh vim-8.2.3456.rpm
+👉 Installs vim from local .rpm file.
+2. Upgrade an RPM (if package already exists)
+sudo rpm -Uvh package-name.rpm
+-U → Upgrade (installs new version if older exists)
+3. Uninstall / Remove a Package
+sudo rpm -e package-name
+Example:
+sudo rpm -e vim
+👉 Removes the installed vim package.
+4. Checking Installed Package
+rpm -q package-name
+Example:
+rpm -q vim
+👉 Shows version of installed vim, or "package not installed".
+Important Notes:
+.rpm files may have dependencies (other packages required). If a dependency is missing, install it too or use yum method below.
+Works offline, like copying setup files via USB.
+Method 2: Installing from Internet / Online Repositories (like Windows Control Panel / App Store)
+In RHEL, yum or dnf is used to download and install software automatically from configured repositories. This is like downloading software online.
+1. Install a Package from Repository
+sudo yum install package-name
+or in RHEL 8+ (dnf is preferred):
+sudo dnf install package-name
+Example:
+sudo yum install vim
+Explanation:
+Downloads vim and all required dependencies automatically.
+No need to manually find .rpm files.
+Can work offline if repos are cached, but normally requires internet.
+2. Update a Package
+sudo yum update package-name
+Example:
+sudo yum update vim
+Updates the package to the latest version in the repository.
+3. Uninstall / Remove a Package
+sudo yum remove package-name
+Example:
+sudo yum remove vim
+Removes package and dependencies that were installed only for it.
+4. Search for Packages
+yum search keyword
+Example:
+yum search firefox
+Helps find packages before installing.
+5. List Installed Packages
+yum list installed
+Summary Table: Offline vs Online
+Method	Command Example	Notes
+Offline (RPM file)	sudo rpm -ivh package.rpm	Like copying setup.exe; manual dependencies
+Upgrade RPM	sudo rpm -Uvh package.rpm	Upgrade existing package
+Remove RPM	sudo rpm -e package-name	Manual uninstall
+Online (Repo)	sudo yum install package-name	Like Windows App Store; auto dependencies
+Update Online	sudo yum update package-name	Updates to latest repo version
+Remove Online	sudo yum remove package-name	Auto handles dependencies
+
+How Linux “opens software”
+In RHEL:
+Most software installs binaries (executables) in /usr/bin or /usr/sbin.
+You run the software from the terminal using its command name.
+GUI icons are optional and only exist if the software provides a desktop entry.
+2️⃣ How to find the command to run a program
+a) Check if installed (RPM/Yum)
+rpm -ql package-name
+Example:
+rpm -ql vim
+This lists all files installed by the package.
+Look for executable paths like /usr/bin/vim.
+→ That is the command you type to run it:
+vim
+b) Use which to locate command
+which program-name
+Example:
+which firefox
+Output: /usr/bin/firefox → That’s the executable.
+Then just type firefox in terminal to launch it.
+c) Use whereis for more info
+whereis program-name
+Example:
+whereis vim
+Shows binary, man page, and source locations.
+3️⃣ Running GUI Programs
+If the software has a graphical interface, just type its command in terminal, e.g.:
+firefox
+gedit
+gnome-calculator
+You can also create a desktop shortcut in GNOME/KDE:
+Right-click Desktop → “Create Launcher” (or “Create Shortcut”) → point to command.
+4️⃣ Running CLI Programs
+Some programs are terminal-only, like vim, htop, top, nano.
+Just type their command in terminal.

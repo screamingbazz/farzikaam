@@ -1,0 +1,76 @@
+First Rule (Never Break This)
+👉 Always keep at least 2 kernels installed
+1 current (running)
+1 backup (in case system fails)
+🧠 Step 1: Check Current Running Kernel
+uname -r
+📌 Example output:
+4.18.0-425.el8.x86_64
+👉 DO NOT REMOVE THIS VERSION
+🧠 Step 2: List All Installed Kernels
+rpm -q kernel
+📌 Example:
+kernel-4.18.0-425.el8.x86_64   ← current
+kernel-4.18.0-372.el8.x86_64
+kernel-4.18.0-305.el8.x86_64
+🧠 Step 3: Identify What to Remove
+From above:
+Keep:
+Current kernel (uname -r)
+One previous version
+Remove:
+Older ones
+👉 Example decision:
+KEEP:
+425 (current)
+372 (backup)
+REMOVE:
+305
+🔍 Step 4: Double Check Before Removing
+rpm -q kernel | sort
+Take a moment. Confirm:
+You are NOT deleting current kernel
+You still have at least 1 backup
+🧹 Step 5: Remove Old Kernel (Manual Safe Way)
+sudo rpm -e kernel-4.18.0-305.el8.x86_64
+🧠 Command Explanation
+rpm → package manager
+-e → erase (remove package)
+kernel-xxxx → exact version
+⚠️ VERY IMPORTANT CHECK
+If you see error:
+is needed by ...
+👉 STOP ❗
+Do NOT force remove. Ask or fix dependencies.
+🔁 Step 6: Verify Removal
+rpm -q kernel
+📁 Step 7: Check /boot Space
+df -h /boot
+👉 You should see more free space now
+🧭 Step 8: Update GRUB (Usually automatic)
+grub2-mkconfig -o /boot/grub2/grub.cfg
+✅ SAFEST METHOD (Recommended in Production)
+Instead of manual removal, use:
+sudo dnf remove kernel-4.18.0-305.el8.x86_64
+👉 Why safer?
+Handles dependencies
+Less risk than rpm -e
+🚀 EVEN SAFER (AUTO CLEAN METHOD)
+RHEL has built-in cleanup:
+sudo dnf remove $(dnf repoquery --installonly --latest-limit=-2 -q)
+What this does:
+Keeps last 2 kernels
+Removes older ones automatically
+👉 This is production-grade command
+🚑 Recovery Plan (Must Know)
+If something goes wrong:
+Reboot server
+At boot screen:
+Select "Advanced options"
+Choose older kernel
+❌ What NOT To Do
+🚫 Don’t run:
+rpm -e kernel
+👉 This may remove ALL kernels → system won’t boot
+🚫 Don’t remove without checking uname -r
+🚫 Don’t keep only 1 kernel

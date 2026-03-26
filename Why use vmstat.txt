@@ -1,0 +1,323 @@
+Why use vmstat?
+vmstat = Virtual Memory Statistics
+You use it to:
+Diagnose high CPU usage
+Identify memory bottlenecks
+Detect swapping issues
+Monitor disk I/O performance
+Check system load behavior in real time
+👉 In production, it’s often the first command used during performance troubleshooting.
+🔹 2. Syntax
+vmstat [options] [delay] [count]
+Common examples:
+vmstat
+vmstat 2
+vmstat 2 5
+vmstat -s
+vmstat -d
+delay → time in seconds between updates
+count → number of reports
+👉 Example:
+vmstat 2 5
+Shows stats every 2 seconds, 5 times.
+🔹 3. Output Format Explained
+Example output:
+procs -----------memory---------- ---swap-- -----io---- -system-- ------cpu-----
+ r  b   swpd   free   buff  cache   si   so    bi    bo   in   cs us sy id wa st
+ 1  0      0 500000  20000 300000    0    0     5     3  100  200 10  5 80  5  0
+🔸 A. Process Section (procs)
+r → running processes (waiting for CPU)
+b → blocked processes (waiting for I/O)
+👉 Interpretation:
+r > CPU cores → CPU bottleneck
+High b → disk or I/O issue
+🔸 B. Memory Section (memory)
+swpd → swapped memory (used swap)
+free → free RAM
+buff → buffer memory
+cache → cached memory
+👉 Important:
+Low free is OK if cache is high
+High swpd = memory pressure
+🔸 C. Swap Section (swap)
+si → swap in (disk → RAM)
+so → swap out (RAM → disk)
+👉 Red flag:
+Non-zero si/so continuously = system is swapping → BAD for performance
+🔸 D. I/O Section (io)
+bi → blocks in (disk read)
+bo → blocks out (disk write)
+👉 High values:
+Indicates heavy disk usage
+🔸 E. System Section (system)
+in → interrupts per second
+cs → context switches per second
+👉 Very high values:
+Could indicate CPU stress or many processes
+🔸 F. CPU Section (cpu)
+us → user CPU time
+sy → system CPU time
+id → idle time
+wa → waiting for I/O
+st → stolen time (VM environments)
+👉 Key points:
+High us → application load
+High sy → kernel/system overhead
+High wa → disk bottleneck
+Low id → CPU fully utilized
+🔹 4. How to Use in Production (Real Cases)
+✅ Case 1: High CPU Issue
+vmstat 1
+Look at:
+r → too high?
+us / sy → high?
+id → near 0?
+👉 Conclusion:
+CPU saturation
+✅ Case 2: Slow Application
+Check:
+wa → high? → disk issue
+si/so → non-zero? → swapping
+✅ Case 3: Memory Issue
+Look at:
+swpd increasing
+si/so not zero
+👉 Conclusion:
+Not enough RAM
+✅ Case 4: Disk Bottleneck
+Check:
+High wa
+High bi/bo
+Many b processes
+✅ Case 5: VM Performance Issue
+Check:
+st (steal time)
+👉 If high:
+Hypervisor is taking CPU → VM under-provisioned
+🔹 5. Pro Tips (Production Level)
+✔ Always ignore first line output
+(it shows average since boot)
+✔ Use:
+vmstat 1 10
+to get real-time behavior
+✔ Combine with:
+top → process-level view
+iostat → disk details
+free -m → memory summary
+
+
+1. Why use iostat?
+iostat = Input/Output Statistics
+You use it to:
+Monitor disk performance
+Identify I/O bottlenecks
+Check CPU usage related to I/O
+Analyze read/write load on disks
+👉 In production, iostat is your go-to tool for slow disk / database / application issues.
+🔹 2. Syntax
+iostat [options] [delay] [count]
+Common examples:
+iostat
+iostat 2
+iostat 2 5
+iostat -x
+iostat -xz 1
+-x → extended stats (VERY important in production)
+-z → hide idle devices
+delay → interval in seconds
+count → number of reports
+👉 Most useful:
+iostat -xz 1
+🔹 3. Output Format Explained
+Example:
+Device:    r/s   w/s  rkB/s  wkB/s  rrqm/s wrqm/s  %util  await  svctm
+sda        10    20   500    1000      0      2     70     15     5
+🔸 A. Throughput (Read/Write)
+r/s → reads per second
+w/s → writes per second
+rkB/s → KB read/sec
+wkB/s → KB written/sec
+👉 Helps you see workload pattern:
+DB → high reads
+Logging → high writes
+🔸 B. Merged Requests
+rrqm/s → merged read requests
+wrqm/s → merged write requests
+👉 Higher = efficient I/O merging by kernel
+🔸 C. Latency & Wait
+🔹 await (VERY IMPORTANT)
+Average time (ms) for I/O request
+👉 Interpretation:
+< 5 ms → excellent
+5–20 ms → normal
+20 ms → slow disk
+50 ms → serious issue 🚨
+🔹 svctm
+Service time (disk processing time)
+👉 If await >> svctm:
+Queueing delay (disk overloaded)
+🔸 D. Utilization
+🔹 %util (CRITICAL)
+% of time disk is busy
+👉 Interpretation:
+< 60% → OK
+60–80% → moderate load
+90% → bottleneck 🚨
+🔹 4. CPU Section (Top Part)
+Example:
+avg-cpu:  %user  %system  %iowait  %idle
+           10       5        30      55
+%iowait → CPU waiting for disk
+👉 If high:
+Disk is slowing down CPU
+🔹 5. How to Use in Production (Real Cases)
+✅ Case 1: Application is Slow
+Run:
+iostat -xz 1
+Check:
+await → high?
+%util → near 100?
+👉 Conclusion:
+Disk bottleneck
+✅ Case 2: High CPU iowait
+From vmstat or top:
+wa or %iowait high
+Then confirm with iostat:
+High await
+High %util
+👉 Root cause: slow storage
+✅ Case 3: Database Slowness
+Look for:
+High r/s (reads)
+High await
+👉 Disk latency affecting queries
+✅ Case 4: Disk Overload
+Symptoms:
+%util ~ 100%
+await increasing
+svctm lower than await
+👉 Means:
+Requests are queued → disk can't keep up
+✅ Case 5: Identify Busy Disk
+If multiple disks:
+iostat -xz 1
+👉 Find which disk:
+Has highest %util
+Has highest await
+🔹 6. Pro Tips (Production Level)
+✔ Always ignore first report
+(it’s since boot average)
+✔ Use:
+iostat -xz 1 10
+✔ Focus on:
+await
+%util
+r/s, w/s
+✔ Combine with:
+vmstat → system view
+df -h → disk usage
+lsblk → disk layout
+🔹 7. Quick Troubleshooting Table
+Symptom What to Check Meaning
+Slow app await high Disk latency
+High load %util high Disk busy
+CPU waiting %iowait high Disk bottleneck
+Queueing await > svctm Disk overloaded
+🔹 8. Simple Rule of Thumb
+await high → disk slow
+%util ~ 100 → disk saturated
+%iowait high → CPU waiting on disk
+
+What is mpstat?
+mpstat stands for Multiprocessor Statistics.
+It is part of the sysstat package in Linux.
+It reports CPU usage per processor (core) or overall, showing how busy each CPU is.
+Helps in analyzing CPU bottlenecks and system performance.
+Think of it as a microscope to see how each CPU is spending its time.
+
+2️⃣ Why use mpstat?
+Monitor CPU load per core, not just total CPU.
+Detect performance bottlenecks: e.g., some cores busy, some idle.
+Understand system behavior over time.
+Useful in production scenarios like:
+Web servers with high traffic
+Databases under heavy query load
+Virtualized environments with multiple vCPUs
+Troubleshooting performance degradation
+
+3️⃣ Installing mpstat (if not installed)
+On RHEL:
+sudo yum install sysstat
+Enable sysstat collection if needed:
+sudo systemctl enable sysstat
+sudo systemctl start sysstat
+
+4️⃣ Basic Usage
+Check CPU usage per core:
+mpstat -P ALL
+-P ALL → show all CPUs separately
+Without -P, it shows average across all CPUs
+Show statistics at intervals:
+mpstat 2 5
+2 → interval in seconds
+5 → number of reports (5 reports every 2 seconds)
+This is useful for monitoring spikes in real-time.
+
+5️⃣ Key Output Fields
+Here’s a typical output:
+Field Meaning
+%usr CPU time in user space (applications)
+%nice CPU time for nice-priority processes
+%sys CPU time in kernel space (system processes)
+%iowait CPU idle but waiting for I/O operations
+%irq CPU time servicing hardware interrupts
+%soft CPU time servicing software interrupts
+%steal Time stolen by virtual machine hypervisor
+%guest Time running virtual CPU for guest OS
+%idle Time CPU was idle
+✅ Interpretation:
+High %usr → CPU busy with applications
+High %sys → CPU busy with kernel tasks → may indicate system overhead
+High %iowait → CPU idle but waiting for disk/network → I/O bottleneck
+High %steal → VM is CPU-starved on a hypervisor
+
+6️⃣ Production Level Scenarios
+🔹 Scenario 1: Web Server
+Monitor spikes during peak traffic:
+mpstat 1 10 -P ALL
+Check if all cores are evenly utilized.
+If one core is maxed while others idle → optimize application threading.
+🔹 Scenario 2: Database
+Check %iowait to see if queries are slow due to disk bottlenecks.
+🔹 Scenario 3: Virtual Machines
+Check %steal to see if hypervisor is stealing CPU cycles → may need resizing.
+
+Combined Resource Troubleshooting Flow
+
+When a system is slow:
+
+Check CPU:
+vmstat 1 5
+top
+r, us, sy, id, wa
+
+Check Memory:
+vmstat
+free -m
+swpd, si/so, free
+
+Check Disk / I/O:
+iostat -xz 1
+vmstat
+%util, await, b, wa
+
+Check Network (if applicable):
+netstat -i
+ss -s
+Traffic, errors, drops
+
+Identify top processes:
+top
+ps -eo pid,ppid,cmd,%mem,%cpu --sort=-%cpu
+Kill / optimize resource-heavy processes
+

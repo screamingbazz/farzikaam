@@ -1,0 +1,56 @@
+1️⃣ Using dmidecode (Hardware Info)
+dmidecode shows system hardware details, including manufacturer and virtualization hints.
+sudo dmidecode | less
+Key Fields to Look For:
+System Information:
+Manufacturer: VMware, Inc.
+Product Name: VMware Virtual Platform
+or
+Manufacturer: innotek GmbH
+Product Name: VirtualBox
+BIOS Information:
+Vendor: Phoenix Technologies LTD
+Version: VirtualBox
+Interpretation:
+If the manufacturer/product mentions VMware, VirtualBox, KVM, QEMU, it’s virtual.
+Otherwise, likely physical hardware.
+
+2️⃣ Using /sys/class/dmi/id Files
+These files contain DMI info:
+cat /sys/class/dmi/id/product_name
+cat /sys/class/dmi/id/sys_vendor
+cat /sys/class/dmi/id/bios_vendor
+Examples:
+VMware Virtual Platform → VMware
+VirtualBox → VirtualBox
+KVM → KVM/QEMU
+Actual vendor like Dell Inc. → Physical server
+
+3️⃣ Using lscpu (CPU Info)
+lscpu | grep Hypervisor
+If you see a line like:
+Hypervisor vendor: VMware
+→ It’s running in a virtual machine.
+
+4️⃣ Using systemd-detect-virt
+This is the easiest command on modern RHEL:
+systemd-detect-virt
+Output Examples:
+vmware → VMware VM
+oracle → VirtualBox
+kvm → KVM/QEMU
+none → Physical machine
+
+5️⃣ Using dmesg (Boot Logs)
+dmesg | grep -i virtual
+Boot logs sometimes mention the virtualization type: Hypervisor detected: VMware or VirtualBox Guest Additions.
+
+6️⃣ Using virt-what Tool
+Install and run:
+sudo yum install virt-what -y
+sudo virt-what
+Will print virtualization type:
+virtualbox
+vmware
+kvm
+If nothing is printed → Physical machine

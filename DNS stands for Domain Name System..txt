@@ -1,0 +1,111 @@
+DNS stands for Domain Name System. It’s like the phonebook of the internet — it translates human-friendly domain names (like www.google.com) into IP addresses (like 142.250.190.78) that computers use to communicate.
+🌐 How DNS Works (Simple Example)
+You type www.example.com in your browser.
+Your computer asks a DNS server:
+“Hey, what’s the IP address for www.example.com?”
+DNS server replies:
+“It’s 93.184.216.34.”
+Your browser connects to that IP to load the website.
+
+DNS Server Setup Example (RHEL)
+
+Scenario:
+Component	Value
+DNS Domain	example.local
+DNS Server IP	192.168.1.10
+Client IP	192.168.1.20
+Forward DNS	External DNS: 8.8.8.8
+
+PART 1: Install BIND (DNS Server)
+yum install -y bind bind-utils
+# In RHEL 8/9: dnf install -y bind bind-utils
+
+PART 2: Configure BIND
+Backup default config:
+cp /etc/named.conf /etc/named.conf.backup
+Edit named.conf:
+vi /etc/named.conf
+options {
+    listen-on port 53 { 192.168.1.10; };
+    directory       "/var/named";
+    allow-query     { any; };
+    recursion yes;
+    forwarders { 8.8.8.8; 8.8.4.4; };
+};
+zone "example.local" IN {
+    type master;
+    file "example.local.db";
+    allow-update { none; };
+};
+zone "1.168.192.in-addr.arpa" IN {
+    type master;
+    file "192.168.1.rev";
+    allow-update { none; };
+};
+
+PART 3: Create Zone Files
+Forward Zone:
+vi /var/named/example.local.db
+$TTL 86400
+@   IN  SOA     ns1.example.local. admin.example.local. (
+                2026032601
+                3600
+                1800
+                604800
+                86400 )
+@       IN  NS      ns1.example.local.
+ns1     IN  A       192.168.1.10
+server1 IN  A       192.168.1.20
+
+Reverse Zone:
+vi /var/named/192.168.1.rev
+$TTL 86400
+@   IN  SOA     ns1.example.local. admin.example.local. (
+                2026032601
+                3600
+                1800
+                604800
+                86400 )
+@       IN  NS      ns1.example.local.
+10      IN  PTR     ns1.example.local.
+20      IN  PTR     server1.example.local.
+
+PART 4: Set Permissions
+chown named:named /var/named/example.local.db
+chown named:named /var/named/192.168.1.rev
+chmod 640 /var/named/example.local.db
+chmod 640 /var/named/192.168.1.rev
+
+PART 5: Start & Enable BIND
+systemctl enable named
+systemctl start named
+systemctl status named
+
+PART 6: Allow Firewall
+firewall-cmd --permanent --add-service=dns
+firewall-cmd --reload
+
+PART 7: Configure a Client
+vi /etc/resolv.conf
+nameserver 192.168.1.10
+search example.local
+
+PART 8: Test DNS
+Forward Lookup:
+dig server1.example.local
+nslookup server1.example.local
+ping server1.example.local
+
+Reverse Lookup:
+dig -x 192.168.1.20
+nslookup 192.168.1.20
+
+Forward Internet Lookup (via forwarders):
+dig www.google.com
+
+PART 9: How It Works
+Client queries 192.168.1.10
+Internal domain → server responds with IP
+External domain → server forwards to 8.8.8.8
+Reverse lookups also work
+Clients resolve names automatically

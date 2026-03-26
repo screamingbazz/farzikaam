@@ -1,0 +1,130 @@
+DHCP Server & Client Setup in RHEL (Full Explanation)
+We’ll use this example network:
+Component	Value
+DHCP Server IP	192.168.1.10
+Network	192.168.1.0/24
+IP Range to assign	192.168.1.100 – 192.168.1.200
+Gateway	192.168.1.1
+DNS	8.8.8.8
+PART 1: Setup DHCP Server
+Step 1: Install DHCP Server Package
+Command:
+yum install -y dhcp-server
+Why:
+This installs the DHCP service (dhcpd) so your server can assign IPs to clients.
+In RHEL 8/9, you can also use:
+dnf install -y dhcp-server
+Step 2: Configure DHCP Server
+Command:
+vi /etc/dhcp/dhcpd.conf
+Why:
+/etc/dhcp/dhcpd.conf is the main configuration file for DHCP. You define what IP addresses to give, network info, lease times, gateway, DNS.
+Example Config
+# Global settings
+default-lease-time 600;    # 10 minutes lease by default
+max-lease-time 7200;       # Max lease 2 hours
+# Define the subnet
+subnet 192.168.1.0 netmask 255.255.255.0 {
+    range 192.168.1.100 192.168.1.200;    # IP range to assign
+    option routers 192.168.1.1;           # Gateway for clients
+    option subnet-mask 255.255.255.0;     # Subnet mask
+    option domain-name-servers 8.8.8.8;   # DNS
+}
+Why:
+default-lease-time & max-lease-time → control how long clients keep the IP
+range → defines the pool of IPs clients can get
+option routers → tells clients which gateway to use
+option domain-name-servers → tells clients which DNS to use
+Step 3: Specify Network Interface
+Command:
+vi /etc/sysconfig/dhcpd
+Add:
+DHCPDARGS=eth0
+Why:
+DHCP needs to know which interface to listen on. Replace eth0 with your interface name (ip a shows it).
+Step 4: Start & Enable DHCP Service
+Commands:
+systemctl enable dhcpd       # Starts DHCP at boot
+systemctl start dhcpd        # Starts DHCP now
+systemctl status dhcpd       # Verify it is running
+Why:
+enable → ensures service starts after reboot
+start → activates it immediately
+status → confirms the service is running and listening for clients
+Step 5: Allow DHCP Through Firewall
+Commands:
+firewall-cmd --permanent --add-service=dhcp
+firewall-cmd --reload
+Why:
+DHCP uses UDP port 67 for server and UDP 68 for clients. This allows clients to receive IPs through firewall.
+Step 6: Verify Server Logs
+Command:
+journalctl -u dhcpd
+Why:
+Check that DHCP server is working and IP addresses are being assigned correctly.
+PART 2: Setup DHCP Client
+Step 1: Edit Client Network Configuration
+Command:
+vi /etc/sysconfig/network-scripts/ifcfg-eth0
+Change or add:
+BOOTPROTO=dhcp
+ONBOOT=yes
+Why:
+BOOTPROTO=dhcp → tells the client to get IP from DHCP server
+ONBOOT=yes → interface activates at boot
+Step 2: Restart Network Service
+Command:
+systemctl restart NetworkManager
+Why:
+Reloads network configuration so the interface requests an IP from the DHCP server.
+Step 3: Verify IP Assignment
+Command:
+ip a
+Why:
+Check if the client got an IP from DHCP. It should be in the 192.168.1.100–200 range.
+Step 4: Test Connectivity
+Command:
+ping 192.168.1.1
+Why:
+Ensures the client can communicate with the gateway and network.
+PART 3: Assign Static IP to a Client Using DHCP Reservation
+Sometimes, some devices (servers, printers) need always the same IP.
+Step 1: Get Client MAC Address
+Command:
+ip a
+Example:
+link/ether 00:50:56:ab:cd:ef
+Why:
+DHCP reservation uses MAC address to always assign the same IP.
+Step 2: Add Host Entry in dhcpd.conf
+Command:
+vi /etc/dhcp/dhcpd.conf
+Add:
+host client1 {
+    hardware ethernet 00:50:56:ab:cd:ef;
+    fixed-address 192.168.1.150;
+}
+Why:
+host client1 → name for reference
+hardware ethernet → MAC of client
+fixed-address → IP that DHCP will always give this client
+Step 3: Restart DHCP Service
+systemctl restart dhcpd
+Why:
+Reloads configuration so reservations take effect.
+PART 4: Useful Commands for Production
+Command	Purpose
+cat /var/lib/dhcpd/dhcpd.leases	Check assigned IPs and leases
+systemctl restart dhcpd	Restart DHCP service
+dhcpd -t	Test configuration syntax before restarting
+journalctl -u dhcpd	Check DHCP server logs
+ip a	Check IP assigned on client
+✅ Summary of Steps
+Install DHCP server → yum install dhcp-server
+Configure /etc/dhcp/dhcpd.conf → IP range, gateway, DNS
+Set interface in /etc/sysconfig/dhcpd → DHCPDARGS=eth0
+Start service → systemctl start dhcpd
+Allow firewall → firewall-cmd --add-service=dhcp
+Configure clients → BOOTPROTO=dhcp, restart network
+Verify → ip a, ping
+Optional static reservation → add host entry + restart DHCP

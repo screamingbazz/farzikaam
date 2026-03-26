@@ -1,0 +1,57 @@
+What DHCP Does (Simple Idea)
+When you connect your laptop or phone to a network (WiFi or LAN), DHCP:
+✅ Gives you an IP address
+✅ Tells you the gateway (router)
+✅ Provides DNS servers
+✅ Saves you from manual configuration
+🧠 Without DHCP (Manual Work)
+You would have to set this manually on every device:
+IP address (e.g., 192.168.1.10)
+Subnet mask (255.255.255.0)
+Gateway (192.168.1.1)
+DNS (8.8.8.8)
+👉 This is called static IP configuration
+⚡ With DHCP (Automatic)
+You just connect → everything is assigned automatically 🎯
+🔄 How DHCP Works (4-Step Process)
+This is called the DORA process:
+1️⃣ Discover
+Client sends:
+“Is there any DHCP server?”
+2️⃣ Offer
+DHCP server replies:
+“Yes, take this IP: 192.168.1.100”
+3️⃣ Request
+Client says:
+“I accept this IP”
+4️⃣ Acknowledge
+Server confirms:
+“Done, you can use it”
+🏠 Real-Life Example
+Your home router (like TP-Link, Netgear) is a DHCP server.
+Phone connects to WiFi
+Router assigns IP automatically
+Internet works instantly
+🖥️ DHCP in RHEL (Server Concept)
+In enterprise setups:
+One Linux server (RHEL) runs DHCP
+All systems get IP automatically from it
+📦 What DHCP Assigns
+IP Address → 192.168.1.100
+Subnet Mask → 255.255.255.0
+Gateway → 192.168.1.1
+DNS → 8.8.8.8
+Lease Time → how long IP is valid
+⏱️ Lease Concept
+IP is given for a limited time (e.g., 24 hours)
+After that, it renews automatically
+🔐 Why DHCP is Important
+✅ Saves time
+✅ Avoids IP conflicts
+✅ Centralized control
+✅ Easy to manage large networks
+⚠️ When NOT to Use DHCP
+Some systems need fixed IP:
+Servers (Web, DB, NTP)
+Network devices
+👉 These use static IP

@@ -1,0 +1,119 @@
+What is Chrony (NTP)?
+NTP (Network Time Protocol) keeps systems’ clocks accurate.
+In RHEL 7/8/9, the default NTP service is Chrony (chronyd service).
+One system acts as a time server, others as clients.
+🏗️ Architecture (Production Setup)
+        Internet NTP Servers
+                ↓
+        [Chrony Server - RHEL]
+           (your main time server)
+                ↓
+     ---------------------------
+     ↓            ↓            ↓
+ Client1      Client2      Client3
+⚙️ PART 1: Configure Chrony Server
+🧭 Step 1: Install Chrony
+Run:
+yum install -y chrony
+👉 In RHEL 8/9:
+dnf install -y chrony
+🧭 Step 2: Enable & Start Service
+systemctl enable chronyd
+systemctl start chronyd
+Check status:
+systemctl status chronyd
+🧭 Step 3: Configure Chrony Server
+Edit config file:
+vi /etc/chrony.conf
+🔹 Add or modify these lines:
+1. Upstream NTP servers (internet)
+server 0.pool.ntp.org iburst
+server 1.pool.ntp.org iburst
+👉 These sync your server with global NTP pools
+2. Allow client network
+allow 192.168.1.0/24
+👉 Replace with your network range
+👉 Example:
+192.168.0.0/24
+10.0.0.0/16
+3. Optional (for local fallback)
+local stratum 10
+👉 Used if internet NTP is unavailable
+🧭 Step 4: Restart Service
+systemctl restart chronyd
+🧭 Step 5: Allow Firewall
+firewall-cmd --permanent --add-service=ntp
+firewall-cmd --reload
+🧭 Step 6: Verify Server Sync
+chronyc sources -v
+👉 You should see ^* (active source)
+Check tracking:
+chronyc tracking
+💻 PART 2: Configure Chrony Clients
+Now configure all client systems to sync from your server.
+🧭 Step 1: Install Chrony
+yum install -y chrony
+🧭 Step 2: Edit Config
+vi /etc/chrony.conf
+🔹 Remove/comment existing servers:
+#server 0.pool.ntp.org iburst
+🔹 Add your Chrony server IP:
+server 192.168.1.100 iburst
+👉 Replace with your server IP
+🧭 Step 3: Start Service
+systemctl enable chronyd
+systemctl restart chronyd
+🧭 Step 4: Verify Client Sync
+chronyc sources -v
+👉 Should show your server IP with ^*
+Check:
+chronyc tracking
+🔍 Important Commands (Very Useful)
+📌 Check time sync status
+timedatectl
+📌 Show sources
+chronyc sources
+📌 Show detailed stats
+chronyc sourcestats
+📌 Force sync (manual)
+chronyc makestep
+⚠️ Production Best Practices
+✅ 1. Use Multiple Upstream Servers
+server 0.pool.ntp.org iburst
+server 1.pool.ntp.org iburst
+server 2.pool.ntp.org iburst
+✅ 2. Restrict Access (Security)
+Instead of open allow:
+allow 192.168.1.0/24
+Avoid:
+allow all   ❌
+✅ 3. Timezone Setting
+timedatectl set-timezone Asia/Kolkata
+✅ 4. Check SELinux (Usually OK)
+getenforce
+✅ 5. Ensure Port 123 Open
+firewall-cmd --list-all
+🚨 Troubleshooting
+❌ Client not syncing
+Check:
+ping <server-ip>
+chronyc sources
+❌ No sources available
+Check config:
+cat /etc/chrony.conf
+❌ Firewall blocking
+firewall-cmd --add-service=ntp
+❌ Service not running
+systemctl restart chronyd
+🧠 Quick Summary
+🔹 Server:
+yum install chrony
+vi /etc/chrony.conf
+systemctl enable chronyd
+systemctl restart chronyd
+firewall-cmd --add-service=ntp
+🔹 Client:
+yum install chrony
+vi /etc/chrony.conf
+systemctl restart chronyd
+chronyc sources
